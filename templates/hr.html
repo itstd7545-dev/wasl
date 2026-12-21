@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#641b32"><link rel="manifest" href="{{ url_for('pwa_manifest') }}">
+<title>WASL | الموارد البشرية</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head><body>
+<nav class="navbar navbar-dark wasl-navbar"><div class="container-fluid px-4">
+<a class="navbar-brand" href="{{ url_for('hr') }}">WASL · HR</a><div class="nav-actions"><span>{{ user.full_name }}</span><a href="{{ url_for('logout') }}" class="btn btn-light btn-sm">خروج</a></div></div></nav>
+<main class="container-fluid py-4 px-lg-4">
+<div class="page-heading"><div><h2>مركز إدارة الشكاوى</h2><p class="muted">متابعة الموظفين والردود وحالات المعالجة.</p></div><span class="status-label">{{ complaints|length }} شكوى نشطة</span></div>
+{% with messages=get_flashed_messages() %}{% for message in messages %}<div class="alert alert-info">{{ message }}</div>{% endfor %}{% endwith %}
+{% if selected_complaint %}<section class="panel mb-4 detail-panel" id="details" data-nav="تفاصيل الشكوى">
+<h4>تفاصيل الشكوى #{{ selected_complaint.id }}</h4><p><b>العنوان:</b> {{ selected_complaint.title }}</p>
+<p><b>المرسل:</b> {{ selected_complaint.sender }}</p><p><b>التصنيف:</b> {{ selected_complaint.category }} · {{ selected_complaint.created_at }}</p>
+<div class="complaint-message">{{ selected_complaint.message }}</div><h5 class="mt-3">سجل المشاهدات</h5>
+{% for v in views %}<p class="muted">{{ v.full_name }} · {{ v.created_at }}</p>{% else %}<p class="muted">لا توجد مشاهدات.</p>{% endfor %}
+<a href="{{ url_for('hr') }}" class="btn btn-outline-secondary btn-sm">إغلاق التفاصيل</a></section>{% endif %}
+<section id="complaints" data-nav="الشكاوى"><h4 class="section-title">الشكاوى الواردة</h4>
+<div class="row g-3">{% for c in complaints %}<div class="col-12 col-xl-6"><article class="panel complaint-card h-100">
+<div class="d-flex justify-content-between gap-2"><h5>{{ c.title }}</h5><span class="status-label">{{ c.status }}</span></div>
+<p class="muted small">#{{ c.id }} · {{ c.category }} · {{ c.created_at }}</p><p><b>المرسل:</b> {{ c.sender }}</p>
+<div class="complaint-message">{{ c.message }}</div>
+<a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('views', complaint_id=c.id) }}">التفاصيل وسجل المشاهدات</a>
+{% if c.replies %}<div class="replies-list mt-3"><b>الردود السابقة</b>{% for r in c.replies %}<div class="reply-box"><small>{{ r.full_name }} · {{ r.created_at }}</small><p>{{ r.message }}</p></div>{% endfor %}</div>{% endif %}
+<hr><form method="POST" action="{{ url_for('status', complaint_id=c.id) }}" class="d-flex gap-2 mb-3">
+<select name="status" class="form-select"><option {% if c.status=='جديدة' %}selected{% endif %}>جديدة</option><option {% if c.status=='قيد المراجعة' %}selected{% endif %}>قيد المراجعة</option><option {% if c.status=='تم الحل' %}selected{% endif %}>تم الحل</option><option {% if c.status=='مرفوضة' %}selected{% endif %}>مرفوضة</option></select><button class="btn btn-outline-primary">تحديث</button></form>
+<form method="POST" action="{{ url_for('reply', complaint_id=c.id) }}"><label class="form-label">الرد على الموظف</label><textarea name="message" class="form-control mb-2" rows="2" maxlength="5000" required></textarea><button class="btn btn-wasl">إرسال الرد</button></form>
+{% if c.replies_count > 0 %}<form method="POST" action="{{ url_for('archive_complaint_route', complaint_id=c.id) }}" class="confirm-action mt-2"><button type="submit" class="btn btn-outline-danger btn-sm">أرشفة الشكوى بعد الرد</button></form>{% else %}<span class="muted small d-block mt-2">تتاح الأرشفة بعد أول رد.</span>{% endif %}
+</article></div>{% else %}<div class="empty-state">لا توجد شكاوى نشطة حالياً.</div>{% endfor %}</div></section>
+</main><script src="https://code.jquery.com/jquery-3.7.1.min.js"></script><script src="{{ url_for('static', filename='app.js') }}"></script>
+<script>if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register("{{ url_for('service_worker') }}").catch(console.error));}</script></body></html>
